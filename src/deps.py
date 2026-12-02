@@ -19,6 +19,42 @@ def _steam_dir():
     return None
 
 
+def _steam_libraries():
+    steam = _steam_dir()
+    if not steam:
+        return []
+    libs = [steam]
+    try:
+        txt = open(os.path.join(steam, "steamapps", "libraryfolders.vdf"), encoding="utf-8", errors="ignore").read()
+        libs += [m.replace("\\\\", "\\") for m in re.findall(r'"path"\s+"([^"]+)"', txt)]
+    except Exception:
+        pass
+    return libs
+
+
+def find_cs2_dir():
+    """Folder where Counter-Strike 2 is installed (the one that contains 'game'), or None."""
+    for lib in _steam_libraries():
+        p = os.path.join(lib, "steamapps", "common", "Counter-Strike Global Offensive")
+        if os.path.isdir(os.path.join(p, "game", "csgo")):
+            return p
+    return None
+
+
+def find_replays_dir():
+    """CS2 demo folder (game/csgo/replays) where 'Watch > Your Matches > Download' saves .dem files, or None."""
+    cs2 = find_cs2_dir()
+    if not cs2:
+        return None
+    p = os.path.join(cs2, "game", "csgo", "replays")
+    return p if os.path.isdir(p) else None
+
+
+def newest_demo(folder):
+    demos = glob.glob(os.path.join(folder, "*.dem")) if folder else []
+    return max(demos, key=os.path.getmtime) if demos else None
+
+
 def check_cs2():
     steam = _steam_dir()
     if not steam:

@@ -15,8 +15,9 @@ def list_players(demo):
     hdr = p.parse_header()
     ev = dict(p.parse_events(["round_freeze_end"]))
     first = int(ev["round_freeze_end"]["tick"].min())
-    r = p.parse_ticks(["name", "team_name"], ticks=[first])
-    players = [dict(steamid=str(x.steamid), name=x.name, team=norm_team(x.team_name)) for x in r.itertuples()]
+    r = p.parse_ticks(["name", "team_name", "user_id"], ticks=[first])
+    # CS2 spectator slot = user id + 1 (same rule CS Demo Manager uses)
+    players = [dict(steamid=str(x.steamid), name=x.name, team=norm_team(x.team_name), slot=int(x.user_id) + 1) for x in r.itertuples()]
     players.sort(key=lambda x: (x["team"], x["name"].lower()))
     return dict(map=hdr.get("map_name", "?"), players=players)
 
@@ -102,10 +103,17 @@ def custom_clip(start_tick, end_tick, cid=1):
                 duration_s=round((end_tick - start_tick) / TICKRATE, 1), label="Custom clip")
 
 
+def camera_cmd(slot):
+    """Console command that puts the CS2 spectator camera in first person on the player's slot."""
+    return f"spec_mode 1; spec_player {int(slot)}"
+
+
 def build_config(demo_path, steamid, player_name, players, clips, out_folder, width=1920, height=1080, fps=60,
-                 crf=18, recording_system="HLAE", cam_lead=6, only_death_notices=True, close_game=True,
+                 crf=18, recording_system="HLAE", cam_lead=32, only_death_notices=True, close_game=True,
                  concatenate=True, record_audio=True, show_all_kills=True, ffmpeg_path=None, relock_s=1.0):
     steamid = str(steamid)
+    me = next((p for p in players if p["steamid"] == steamid), None)
+    slot_cmd = camera_cmd(me["slot"]) if me and me.get("slot") else None
 
     def cam_ticks(c):
         """Focus the player just before the clip, then re-assert it every relock_s seconds while they are alive."""
@@ -126,7 +134,8 @@ def build_config(demo_path, steamid, player_name, players, clips, out_folder, wi
             playersOptions=[dict(steamId=p["steamid"], playerName=p["name"], showKill=(show_all_kills or p["steamid"] == steamid),
                                  highlightKill=(p["steamid"] == steamid), isVoiceEnabled=False) for p in players],
             playerCameras=[dict(tick=t, playerSteamId=steamid, playerName=player_name) for t in cam_ticks(c)],
-            cameras=[], showXRay=False, showAssists=True, playerVoicesEnabled=False, recordAudio=record_audio)
+            cameras=[], showXRay=False, showAssists=True, playerVoicesEnabled=False, recordAudio=record_audio,
+            **({"cfg": slot_cmd} if slot_cmd else {}))
 
     return dict(
         demoPath=demo_path, outputFolderPath=out_folder, recordingSystem=recording_system, recordingOutput="video",

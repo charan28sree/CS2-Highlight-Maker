@@ -47,15 +47,26 @@ RATIOS = {"16:9": 16 / 9, "16:10": 16 / 10, "4:3": 4 / 3, "21:9": 21 / 9}
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("CS2 Highlight Maker")
+        self.title("CS2 Highlight Maker  v1.0.1-alpha")
         self.geometry("900x760")
         self.q = queue.Queue()
         self.players, self.map_name, self.rounds_cache, self.clips = [], "", {}, []
         self.proc = None; self._load_token = None
         self._build()
-        demos = glob.glob(os.path.join(ROOT, "dem file", "*.dem"))
-        if demos:
-            self.demo_var.set(demos[0])
+        self.cs2_dir = deps.find_cs2_dir()
+        self.replays_dir = deps.find_replays_dir()
+        first = deps.newest_demo(self.replays_dir) or next(iter(glob.glob(os.path.join(ROOT, "dem file", "*.dem"))), None)
+        if first:
+            self.demo_var.set(os.path.normpath(first))
+        if self.cs2_dir:
+            self.say(f"Counter-Strike 2 found: {self.cs2_dir}")
+        else:
+            self.say("Counter-Strike 2 folder not found automatically. Use Browse... to pick your .dem file.")
+        if self.replays_dir:
+            n = len(glob.glob(os.path.join(self.replays_dir, "*.dem")))
+            self.say(f"Demo folder found: {self.replays_dir}  ({n} demos). Newest one is selected.", "hint")
+        elif self.cs2_dir:
+            self.say("No demo folder yet. In CS2 use Watch > Your Matches > Download, then reopen this app.")
         self.out_var.set(os.path.join(ROOT, "output", "video"))
         self.after(100, self._poll)
         self.after(700, lambda: self.check_requirements(auto=True))
@@ -76,7 +87,7 @@ class App(tk.Tk):
         self.player_var = tk.StringVar()
         self.player_cb = ttk.Combobox(f, textvariable=self.player_var, state="readonly", values=[])
         self.player_cb.grid(row=1, column=1, columnspan=3, sticky="ew", **pad)
-        self.player_cb.bind("<<ComboboxSelected>>", lambda e: self.clips_clear())
+        self.player_cb.bind("<<ComboboxSelected>>", lambda e: self.on_player())
 
         opts = ttk.LabelFrame(f, text="Clip timing", padding=8); opts.grid(row=2, column=0, columnspan=4, sticky="ew", **pad)
         self.pre_var = tk.DoubleVar(value=4.0); self.post_var = tk.DoubleVar(value=4.0)
@@ -243,7 +254,7 @@ class App(tk.Tk):
         self.log.insert("end", text.rstrip("\n") + "\n", tag or ()); self.log.see("end")
 
     def pick_demo(self):
-        p = filedialog.askopenfilename(filetypes=[("CS2 demo", "*.dem")], initialdir=(os.path.join(ROOT, "dem file") if os.path.isdir(os.path.join(ROOT, "dem file")) else os.path.expanduser("~")))
+        p = filedialog.askopenfilename(filetypes=[("CS2 demo", "*.dem")], initialdir=(os.path.dirname(self.demo_var.get()) if os.path.isdir(os.path.dirname(self.demo_var.get() or "")) else (self.replays_dir or (os.path.join(ROOT, "dem file") if os.path.isdir(os.path.join(ROOT, "dem file")) else os.path.expanduser("~")))))
         if p: self.demo_var.set(os.path.normpath(p))
 
     def pick_out(self):
@@ -256,6 +267,11 @@ class App(tk.Tk):
 
     def clips_clear(self):
         self.clips = []; self.tree.delete(*self.tree.get_children()); self.total_var.set("")
+
+    def on_player(self):
+        self.clips_clear()
+        pl = self.selected_player()
+        if pl: self.say(f"Camera will follow: {pl['name']}  |  Steam ID {pl['steamid']}  |  spectator slot {pl.get('slot', '?')}", "hint")
 
     def selected_player(self):
         i = self.player_cb.current()
@@ -322,9 +338,10 @@ class App(tk.Tk):
         self.say("Close CS Demo Manager and CS2 first. Starting recording - do not touch the game window...")
         cfg = None
         pl = self.selected_player()
-        if pl:  # CS2's own lock command, so the camera sticks to the chosen player whatever CS Demo Manager's slot numbering says
-            cfg = f"spec_lock_to_accountid {int(pl['steamid']) - 76561197960265728}"
-            self.say(f"Camera lock command: {cfg}")
+        if pl and pl.get("slot"):  # explicit camera command for the chosen player, independent of CS Demo Manager's database
+            cfg = core.camera_cmd(pl["slot"])
+            self.say(f"Recording camera: {pl['name']} (Steam ID {pl['steamid']}, slot {pl['slot']})")
+            self.say("If the video shows the wrong player, open this demo in CS Demo Manager and click Analyze, then record again.")
         threading.Thread(target=self._t_run, args=(path, cfg), daemon=True).start()
 
     def generate(self, run):
@@ -373,7 +390,7 @@ class App(tk.Tk):
                 if kind in ("players", "error"): self._load_token = None
                 if kind == "players":
                     self.players, self.map_name = data["players"], data["map"]
-                    self.player_cb["values"] = [f"{p['name']}  ({p['team']} start)" for p in self.players]
+                    self.player_cb["values"] = [f"{p['name']}  ({p['team']} start)  -  Steam ID {p['steamid']}" for p in self.players]
                     self.say(f"Loaded {self.map_name}: {len(self.players)} players. Choose yours in the list.", "hint")
                 elif kind == "rounds": self._show_clips(data); self.say("Preview ready.")
                 elif kind == "dl":

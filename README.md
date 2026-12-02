@@ -1,6 +1,6 @@
 # CS2 Highlight Maker
 
-> **Alpha test release (v1.0.0-alpha).** This is an early version for testing. Expect rough edges and bugs. More changes and improvements are coming soon. Feedback and bug reports are welcome (please attach `app.log`).
+> **Alpha test release (v1.0.1-alpha).** This is an early version for testing. Expect rough edges and bugs. More changes and improvements are coming soon. Feedback and bug reports are welcome (please attach `app.log`).
 
 Turn a Counter-Strike 2 match demo (`.dem`) into a highlight video of **your own kills**, automatically.
 Pick a demo, pick a player, press one button. The app finds every kill, cuts a clip around it, and records the clips
@@ -117,9 +117,13 @@ Videos are saved in `Documents\CS2 Highlight Maker\output\video`.
 
 - **Errors** are saved to `Documents\CS2 Highlight Maker\app.log`. Include it when reporting a problem.
 - **"CS Demo Manager needed"** - install it, then close and reopen this app so it can find the `csdm` command.
-- **Camera on the wrong player** - the app sends CS2 an explicit lock command for your account. If it still happens,
-  open an issue with the clip's round and the log.
+- **Camera on the wrong player** - CS2 opens every demo on a default view (the same for everyone who shares that match file), then the app switches the camera to the player you chose. Since v1.0.1 the app sends the player's spectator slot itself, and shows the chosen player's name, Steam ID and slot in the log. If a video still shows the wrong player, open the demo in CS Demo Manager, click **Analyze**, then record again, and send `app.log` with the issue.
 - **Loading a demo takes long** - large demos can take up to a minute.
+
+## Changelog
+
+- **v1.0.1-alpha** - Camera now locked to the chosen player by spectator slot (no longer depends on CS Demo Manager's database), camera cue set earlier, player list and log show the Steam ID, and the app now finds your Counter-Strike 2 and demo (`replays`) folders automatically (including other Steam library drives), preselects your newest demo and opens Browse there.
+- **v1.0.0-alpha** - First test release.
 
 ## Limitations
 

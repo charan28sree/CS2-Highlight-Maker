@@ -1,7 +1,7 @@
 ; Inno Setup script for CS2 Highlight Maker
 [Setup]
 AppName=CS2 Highlight Maker
-AppVersion=1.0.0
+AppVersion=1.0.1
 AppPublisher=CS2 Highlight Maker
 DefaultDirName={autopf}\CS2 Highlight Maker
 DefaultGroupName=CS2 Highlight Maker
