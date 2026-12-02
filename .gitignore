@@ -1,0 +1,13 @@
+# personal demo files and generated output - never commit these
+dem file/
+*.dem
+*.dem.info
+output/
+tools/
+installer_output/
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc
+app.log

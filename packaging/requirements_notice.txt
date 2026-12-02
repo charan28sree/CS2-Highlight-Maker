@@ -1,0 +1,17 @@
+CS2 HIGHLIGHT MAKER - BEFORE YOU INSTALL
+
+This app makes highlight videos from your own CS2 demo (.dem) files.
+It needs these programs on your PC. The app checks for them each time it starts
+and tells you what is missing (button: "Check requirements").
+
+REQUIRED
+  - CS Demo Manager (free, open source)     - cs-demo-manager.com
+    Install it, then restart CS2 Highlight Maker.
+
+OPTIONAL
+  - FFmpeg: CS Demo Manager can install its own copy.
+  - NVIDIA graphics driver: faster video encoding.
+  - At least 20 GB of free disk space for recording.
+
+Python is NOT needed; it is included in this app.
+Your videos and settings are stored in Documents\CS2 Highlight Maker.
